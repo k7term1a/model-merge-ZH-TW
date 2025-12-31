@@ -1,0 +1,32 @@
+這份協議旨在向其他 AI Agent 說明執行**演化模型合併（Evolutionary Model Merging）**的全過程。本過程不依賴傳統的梯度訓練（Gradient-based training），而是透過自動化搜尋發現現有模型的最優組合。
+演化模型合併執行協議 (Evolutionary Model Merging Protocol)
+1. 準備階段：模型與數據選擇
+• 來源模型 (Source Models) 挑選：
+    ◦ 選定具備互補能力的專家模型（例如：日語通用 LLM 與英語數學 LLM）。
+    ◦ PS 合併約束：若要進行參數空間合併，模型必須來自同一個基礎模型家族（如 Mistral-7B）。
+    ◦ DFS 合併靈活性：資料流空間合併不受模型家族或架構限制。
+• 數據集準備：準備與目標任務相關的測試集（如 MGSM 數學問題集），用於計算演化演算法的**適應度（Fitness）**指標。
+2. 第一階段：參數空間合併 (Parameter Space, PS) 優化
+此階段目標是優化每一層的權重混合比例與稀疏度。
+• 技術棧：使用 TIES-Merging 結合 DARE 技術，對每一層級（含 Embedding 層）進行參數化管理。
+• 優化機制：
+    ◦ 使用 CMA-ES 演化策略演算法（透過 Optuna 框架實作）。
+    ◦ 優化參數包括：DARE 的丟棄率（Drop rate）以及各模型的權重混合比例 λ。
+• 產出：一個在權重層級經過優化的單一架構模型。
+3. 第二階段：資料流空間合併 (Data Flow Space, DFS) 優化
+此階段目標是優化 Token 的推理路徑（Inference Path），即決定層級的排列順序與選擇。
+• 搜尋空間定義：
+    ◦ 指示陣列 (Indicator Array, I)：決定每一層是被「包含」還是「排除」，將搜尋空間簡化為 2 
+T
+ 。
+    ◦ 縮放矩陣 (Scaling Matrix, W)：優化層與層之間的輸入縮放係數，以緩解不同模型層級間的分佈偏移（Distribution Shift）。
+• 優化機制：使用 EvoJAX 框架執行 CMA-ES 搜尋。
+• 產出：一個重新定義了層級序列（Layer stacking）的新架構模型。
+4. 第三階段：混合整合策略 (Hybrid Strategy)
+• PS + DFS 流程：
+    1. 先透過 PS 合併多個同家族模型（如日語 + 數學 A + 數學 B），產生優化後的專家模型。
+    2. 將此 PS 優化模型作為候選組件，與原始模型再次投入 DFS 推理路徑的搜尋。
+• 目的：同時發揮權重混合與路徑優化的優勢，達成跨領域能力的最佳融合。
+5. 評估與部署
+• 效能基準：最終模型應在目標領域（如日語數學推理）達到 SOTA 表現，甚至能以較小的參數規模（如 7B/10B）超越更大規模的模型（如 70B）。
+• 實作參考：相關方法已整合進 MergeKit 與 Optuna Hub，並可於 Sakana AI 的 GitHub 取得模型配方。
